@@ -369,7 +369,35 @@ class DashboardFrame(ctk.CTkFrame):
         self._stop_heartbeat()
         self.game_monitor.stop()
         
-        self.log("Releasing host lock...")
+        # Upload save BEFORE releasing lock
+        world_guid = self._world_data.get("world_guid") if self._world_data else self.config.world_guid
+        if world_guid and self.config.auto_upload:
+            self.after(0, lambda: self.host_btn.set_loading(True, "Uploading Save..."))
+            self.after(0, lambda: self.log("Zipping save directory..."))
+            
+            zip_path = self.save_manager.zip_world(world_guid)
+            if zip_path:
+                self.after(0, lambda: self.log("Uploading to server..."))
+                res = self.api.upload_save(wid, zip_path)
+                
+                # Cleanup zip
+                if os.path.exists(zip_path):
+                    os.remove(zip_path)
+                    
+                if res.get("error") or not res.get("success"):
+                    msg = res.get("message", "Upload failed")
+                    self.after(0, lambda: self.log(f"Upload error: {msg}"))
+                    self.after(0, lambda: self.toast.show(msg, "error"))
+                else:
+                    v = res.get("version")
+                    self.after(0, lambda: self.log(f"Upload complete! (Version {v})"))
+                    self.after(0, lambda: self.toast.show(f"Save uploaded (v{v})", "success"))
+            else:
+                self.after(0, lambda: self.log("No save directory found to upload."))
+        
+        # Now release the lock
+        self.after(0, lambda: self.host_btn.set_loading(True, "Releasing..."))
+        self.after(0, lambda: self.log("Releasing host lock..."))
         res = self.api.release_lock(wid)
         
         self.after(0, lambda: self.host_btn.set_loading(False))
