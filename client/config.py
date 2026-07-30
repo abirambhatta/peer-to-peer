@@ -41,21 +41,33 @@ class ClientConfig:
         return ""
 
     def detect_steam_id(self) -> str:
-        """Auto-detect Player/Steam ID from save directory."""
+        """Auto-detect Player/Steam ID from save directory.
+        
+        Supports:
+        - Steam version: numeric 17-digit folder (e.g. '76561198xxxxx')
+        - Xbox/cracked version: 'wgs', '0', or other short folder names
+        """
         if not os.path.exists(self.palworld_save_dir):
             return ""
 
         try:
             entries = os.listdir(self.palworld_save_dir)
-            # Player ID folders are usually long strings (Steam=17 digits, Xbox/Crack=Alphanumeric/Zeroes)
+            # Any subfolder that isn't our own backup folder is a candidate
             valid_ids = [
                 e for e in entries 
-                if len(e) > 5 and e != "_palshare_backups" and os.path.isdir(os.path.join(self.palworld_save_dir, e))
+                if e != "_palshare_backups" and os.path.isdir(os.path.join(self.palworld_save_dir, e))
             ]
             if valid_ids:
-                # Prioritize numeric ones if available (Steam), otherwise just pick the first valid one
-                numeric = [i for i in valid_ids if i.isdigit()]
-                self.steam_id = numeric[0] if numeric else valid_ids[0]
+                # Prioritize: long numeric (Steam) > short numeric ('0') > alphabetic ('wgs')
+                numeric_long = [i for i in valid_ids if i.isdigit() and len(i) > 5]
+                numeric_short = [i for i in valid_ids if i.isdigit()]
+                
+                if numeric_long:
+                    self.steam_id = numeric_long[0]
+                elif numeric_short:
+                    self.steam_id = numeric_short[0]
+                else:
+                    self.steam_id = valid_ids[0]
                 return self.steam_id
         except OSError:
             pass
