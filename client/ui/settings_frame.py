@@ -90,11 +90,31 @@ class SettingsFrame(ctk.CTkFrame):
 
     def _detect_path(self):
         import os
-        default_path = os.path.join(os.environ.get("LOCALAPPDATA", ""), "Pal", "Saved", "SaveGames")
-        if os.path.exists(default_path):
+        # 1. Try Steam path
+        steam_path = os.path.join(os.environ.get("LOCALAPPDATA", ""), "Pal", "Saved", "SaveGames")
+        
+        # 2. Try Xbox/Game Pass path
+        xbox_packages_dir = os.path.join(os.environ.get("LOCALAPPDATA", ""), "Packages")
+        xbox_path = ""
+        try:
+            if os.path.exists(xbox_packages_dir):
+                for folder in os.listdir(xbox_packages_dir):
+                    if "PocketpairInc.Palworld" in folder:
+                        potential_path = os.path.join(xbox_packages_dir, folder, "SystemAppData")
+                        if os.path.exists(os.path.join(potential_path, "wgs")):
+                            xbox_path = potential_path
+                            break
+        except OSError:
+            pass
+
+        if os.path.exists(steam_path):
             self.path_entry.delete(0, "end")
-            self.path_entry.insert(0, default_path)
-            self.toast.show("Detected default Steam path", "success")
+            self.path_entry.insert(0, steam_path)
+            self.toast.show("Detected Steam save path", "success")
+        elif xbox_path:
+            self.path_entry.delete(0, "end")
+            self.path_entry.insert(0, xbox_path)
+            self.toast.show("Detected Xbox/Game Pass save path", "success")
         else:
             self.toast.show("Could not detect Palworld installation", "error")
 
