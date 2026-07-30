@@ -24,7 +24,7 @@ class LoginFrame(ctk.CTkFrame):
         
         # Try to auto-login if token exists
         if self.config.is_authenticated():
-            self._check_token()
+            self.after(50, self._check_token)
 
     def _build_ui(self):
         """Build the login UI."""

@@ -58,7 +58,7 @@ class DashboardFrame(ctk.CTkFrame):
 
         # World Card
         world_card = create_card(top_row, width=300)
-        world_card.pack(side="left", fill="both", expand=True, mr=Spacing.SM)
+        world_card.pack(side="left", fill="both", expand=True, padx=(0, Spacing.SM))
         world_card.pack_propagate(False)
         
         inner_w = ctk.CTkFrame(world_card, fg_color="transparent")
