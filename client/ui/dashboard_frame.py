@@ -171,7 +171,7 @@ class DashboardFrame(ctk.CTkFrame):
         threading.Thread(target=self._fetch_data, args=(wid,), daemon=True).start()
 
     def _fetch_data(self, world_id: str):
-        """Fetch world, lock, and member data in background."""
+        """Fetch world, lock, member, and sync data in background."""
         # 1. Get world details
         w_res = self.api.get_world(world_id)
         if w_res.get("error"):
@@ -189,6 +189,13 @@ class DashboardFrame(ctk.CTkFrame):
         m_res = self.api.list_members(world_id)
         if not isinstance(m_res, dict) or not m_res.get("error"):
             self._members_data = m_res
+
+        # 4. Get latest save version (for Last Sync)
+        latest = self.api.get_latest_version(world_id)
+        if not latest.get("error"):
+            self._latest_version = latest
+        else:
+            self._latest_version = None
 
         # Update UI on main thread
         self.after(0, self._update_ui_from_data)
@@ -244,16 +251,20 @@ class DashboardFrame(ctk.CTkFrame):
             self.add_friend_btn.configure(state="disabled")
 
         # Sync Status
-        last_sync = self._world_data.get("last_sync")
-        if last_sync:
-            # Parse ISO string and format
+        if self._latest_version:
+            last_sync = self._latest_version.get("created_at")
+            uploader = self._latest_version.get("uploaded_by_username", "")
+            version = self._latest_version.get("version", "?")
             try:
-                dt = datetime.fromisoformat(last_sync.replace('Z', '+00:00'))
-                self.sync_card.set_value(dt.strftime("%b %d, %H:%M"))
-            except ValueError:
-                self.sync_card.set_value("Format Error")
+                if isinstance(last_sync, str):
+                    dt = datetime.fromisoformat(last_sync.replace('Z', '+00:00'))
+                else:
+                    dt = last_sync
+                self.sync_card.set_value(f"v{version} • {dt.strftime('%b %d, %H:%M')}")
+            except (ValueError, AttributeError):
+                self.sync_card.set_value(f"v{version}")
         else:
-            self.sync_card.set_value("Never")
+            self.sync_card.set_value("No saves yet")
 
         # Players
         if isinstance(self._members_data, list):
