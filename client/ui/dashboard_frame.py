@@ -123,6 +123,11 @@ class DashboardFrame(ctk.CTkFrame):
         )
         self.sync_btn.pack(side="left", fill="x", expand=True)
 
+        self.add_friend_btn = ActionButton(
+            a_inner, text="Add Friend", icon="+", variant="secondary", command=self._show_add_friend_dialog
+        )
+        self.add_friend_btn.pack(side="left", fill="x", expand=True, padx=(Spacing.SM, 0))
+
         # Activity Log
         log_card = create_card(left_col)
         log_card.pack(fill="both", expand=True)
@@ -196,6 +201,7 @@ class DashboardFrame(ctk.CTkFrame):
         self.sync_card.set_value("—")
         self.host_btn.configure(state="disabled")
         self.sync_btn.configure(state="disabled")
+        self.add_friend_btn.configure(state="disabled")
         self.player_list.clear()
 
     def _update_ui_from_data(self):
@@ -230,6 +236,12 @@ class DashboardFrame(ctk.CTkFrame):
             self.host_card.set_value_color(Colors.TEXT_PRIMARY)
             self.host_btn.configure(text="Host World", variant="primary", icon="▶")
             self.host_btn.configure(state="normal")
+            
+        is_owner = self._world_data.get("created_by") == self.config.user_id
+        if is_owner:
+            self.add_friend_btn.configure(state="normal")
+        else:
+            self.add_friend_btn.configure(state="disabled")
 
         # Sync Status
         last_sync = self._world_data.get("last_sync")
@@ -363,6 +375,42 @@ class DashboardFrame(ctk.CTkFrame):
 
     def _on_sync_click(self):
         pass # Will implement later if needed, mostly handled by auto-sync
+
+    def _show_add_friend_dialog(self):
+        if not self.config.selected_world_id:
+            return
+            
+        dialog = ctk.CTkToplevel(self)
+        dialog.title("Add Friend to World")
+        dialog.geometry("400x200")
+        dialog.attributes("-topmost", True)
+        
+        dialog.update_idletasks()
+        x = self.winfo_rootx() + (self.winfo_width() // 2) - 200
+        y = self.winfo_rooty() + (self.winfo_height() // 2) - 100
+        dialog.geometry(f"+{x}+{y}")
+        dialog.grab_set()
+        
+        frame = ctk.CTkFrame(dialog, fg_color="transparent")
+        frame.pack(fill="both", expand=True, padx=Spacing.LG, pady=Spacing.LG)
+        
+        ctk.CTkLabel(frame, text="Friend's Username").pack(anchor="w")
+        name_entry = ctk.CTkEntry(frame, width=300)
+        name_entry.pack(fill="x", pady=(0, Spacing.XL))
+        
+        def submit():
+            username = name_entry.get().strip()
+            if not username:
+                return
+            res = self.api.add_member(self.config.selected_world_id, username)
+            if res.get("error"):
+                self.toast.show(res.get("message"), "error")
+            else:
+                self.toast.show(f"Added {username}!", "success")
+                dialog.destroy()
+                self.refresh()
+                
+        ActionButton(frame, text="Add Friend", command=submit).pack(fill="x")
 
     # ── Game Monitor Callbacks ──
 

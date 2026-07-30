@@ -118,6 +118,82 @@ class WorldsFrame(ctk.CTkFrame):
             btn.pack(side="right")
             if is_selected:
                 btn.configure(state="disabled")
+                
+            # If owner, show Edit and Delete buttons
+            is_owner = w.get("created_by") == self.config.user_id
+            if is_owner:
+                edit_btn = ActionButton(
+                    right_frame, text="Edit", variant="secondary", 
+                    command=lambda c_w=w: self._show_edit_dialog(c_w)
+                )
+                edit_btn.pack(side="right", padx=(0, Spacing.SM))
+                
+                del_btn = ActionButton(
+                    right_frame, text="Delete", variant="danger", 
+                    command=lambda wid=w["id"]: self._delete_world(wid)
+                )
+                del_btn.pack(side="right", padx=(0, Spacing.SM))
+
+    def _delete_world(self, world_id: str):
+        # Confirmation dialog could be added here, but for simplicity we'll just delete
+        if self.config.selected_world_id == world_id:
+            self.config.selected_world_id = ""
+            self.config.world_guid = ""
+            self.config.save()
+            
+        res = self.api.delete_world(world_id)
+        if res.get("error"):
+            self.toast.show(res.get("message", "Failed to delete world"), "error")
+        else:
+            self.toast.show("World deleted", "success")
+            self.refresh()
+
+    def _show_edit_dialog(self, world: dict):
+        dialog = ctk.CTkToplevel(self)
+        dialog.title("Edit World")
+        dialog.geometry("400x350")
+        dialog.attributes("-topmost", True)
+        
+        # Center dialog
+        dialog.update_idletasks()
+        x = self.winfo_rootx() + (self.winfo_width() // 2) - 200
+        y = self.winfo_rooty() + (self.winfo_height() // 2) - 175
+        dialog.geometry(f"+{x}+{y}")
+        
+        dialog.grab_set()
+        
+        frame = ctk.CTkFrame(dialog, fg_color="transparent")
+        frame.pack(fill="both", expand=True, padx=Spacing.LG, pady=Spacing.LG)
+        
+        ctk.CTkLabel(frame, text="Name").pack(anchor="w")
+        name_entry = ctk.CTkEntry(frame, width=300)
+        name_entry.insert(0, world.get("name", ""))
+        name_entry.pack(fill="x", pady=(0, Spacing.MD))
+        
+        ctk.CTkLabel(frame, text="Description").pack(anchor="w")
+        desc_entry = ctk.CTkEntry(frame, width=300)
+        desc_entry.insert(0, world.get("description", ""))
+        desc_entry.pack(fill="x", pady=(0, Spacing.MD))
+        
+        ctk.CTkLabel(frame, text="Palworld GUID").pack(anchor="w")
+        guid_entry = ctk.CTkEntry(frame, width=300)
+        guid_entry.insert(0, world.get("world_guid", ""))
+        guid_entry.pack(fill="x", pady=(0, Spacing.XL))
+        
+        def submit():
+            name = name_entry.get().strip()
+            desc = desc_entry.get().strip()
+            guid = guid_entry.get().strip()
+            
+            res = self.api.update_world(world["id"], name=name, description=desc, world_guid=guid)
+            if res.get("error"):
+                self.toast.show(res.get("message"), "error")
+            else:
+                self.toast.show("World updated", "success")
+                dialog.destroy()
+                self.refresh()
+                
+        ActionButton(frame, text="Save Changes", command=submit).pack(fill="x")
 
     def _select_world(self, world_id: str):
         """Set as active world."""

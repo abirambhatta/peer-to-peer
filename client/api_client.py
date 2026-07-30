@@ -144,6 +144,37 @@ class APIClient:
         except Exception as e:
             return {"error": True, "message": str(e)}
 
+    def update_world(self, world_id: str, name: str = None, description: str = None, world_guid: str = None) -> dict:
+        """Update world details."""
+        data = {}
+        if name is not None: data["name"] = name
+        if description is not None: data["description"] = description
+        if world_guid is not None: data["world_guid"] = world_guid
+            
+        try:
+            resp = self._client.patch(
+                self._url(f"/api/worlds/{world_id}"),
+                json=data,
+                headers=self._headers(),
+            )
+            return self._handle_response(resp)
+        except Exception as e:
+            return {"error": True, "message": str(e)}
+
+    def delete_world(self, world_id: str) -> dict:
+        """Delete a world completely."""
+        try:
+            resp = self._client.delete(
+                self._url(f"/api/worlds/{world_id}"),
+                headers=self._headers(),
+            )
+            # 204 No Content doesn't return JSON
+            if resp.status_code == 204:
+                return {"success": True}
+            return self._handle_response(resp)
+        except Exception as e:
+            return {"error": True, "message": str(e)}
+
     def add_member(self, world_id: str, username: str) -> dict:
         """Add a member to a world."""
         try:
@@ -152,6 +183,19 @@ class APIClient:
                 json={"username": username},
                 headers=self._headers(),
             )
+            return self._handle_response(resp)
+        except Exception as e:
+            return {"error": True, "message": str(e)}
+
+    def remove_member(self, world_id: str, user_id: str) -> dict:
+        """Remove a member from a world."""
+        try:
+            resp = self._client.delete(
+                self._url(f"/api/worlds/{world_id}/members/{user_id}"),
+                headers=self._headers(),
+            )
+            if resp.status_code == 204:
+                return {"success": True}
             return self._handle_response(resp)
         except Exception as e:
             return {"error": True, "message": str(e)}

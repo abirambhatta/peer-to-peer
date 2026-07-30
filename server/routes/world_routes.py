@@ -260,3 +260,27 @@ def remove_member(
 
     db.delete(member)
     db.commit()
+
+
+@router.delete("/{world_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_world(
+    world_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Delete a world completely. Only the owner can delete."""
+    member = db.query(WorldMember).filter(
+        WorldMember.world_id == world_id,
+        WorldMember.user_id == current_user.id,
+        WorldMember.role == "owner",
+    ).first()
+    
+    if not member:
+        raise HTTPException(status_code=403, detail="Only the world owner can delete the world")
+
+    world = db.query(World).filter(World.id == world_id).first()
+    if not world:
+        raise HTTPException(status_code=404, detail="World not found")
+
+    db.delete(world)
+    db.commit()
