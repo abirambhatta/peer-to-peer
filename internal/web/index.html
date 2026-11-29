@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HostSwap</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%232f6fec%27/%3E%3Cpath d=%27M9 12h12l-3-3M23 20H11l3 3%27 stroke=%27white%27 stroke-width=%272.5%27 fill=%27none%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E">
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#16181d;--mute:#626875;--line:#e3e6eb;--accent:#2f6fec;--accent-ink:#fff;--ok:#1f8a4c;--warn:#b26b00;--bad:#c62f2f;--soft:#eef2fb;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#111318;--card:#1a1d24;--ink:#e8eaef;--mute:#9aa1ae;--line:#2b2f39;--accent:#5b8ff5;--soft:#1f2633;--ok:#46c07a;--warn:#e0a03a;--bad:#ef6a6a}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:1px solid var(--line);background:var(--card);position:sticky;top:0;z-index:5}
+header h1{font-size:18px;margin:0;letter-spacing:.2px}header .me{color:var(--mute);margin-left:auto}
+main{max-width:1060px;margin:0 auto;padding:20px}
+button{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:7px 13px;border-radius:8px;cursor:pointer}
+button:hover{border-color:var(--accent)}button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+button.danger{color:var(--bad)}button:disabled{opacity:.5;cursor:not-allowed}
+input,select,textarea{font:inherit;width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--ink)}
+textarea{font-family:var(--mono);font-size:13px}label{display:block;margin:10px 0 4px;font-weight:600;font-size:13px}
+.help{color:var(--mute);font-size:12.5px;margin-top:3px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.card h3{margin:0 0 4px;font-size:16px}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.badge{display:inline-block;font-size:11.5px;padding:2px 8px;border-radius:99px;background:var(--soft);color:var(--mute)}
+.status{margin:10px 0;padding:9px 11px;border-radius:8px;background:var(--soft);font-size:14px}
+.status.hosting{border-left:4px solid var(--ok)}.status.stale{border-left:4px solid var(--warn)}.status.free{border-left:4px solid var(--line)}
+.addr{display:flex;gap:6px;align-items:center;margin-top:6px;font-family:var(--mono);font-size:13px}
+.addr span.l{font-family:system-ui;color:var(--mute);font-size:12px;min-width:120px}
+.addr{flex-wrap:wrap;word-break:break-all}.status .addr span.l{min-width:0;width:100%}
+.mute{color:var(--mute)}.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+.banner{padding:12px 14px;border-radius:10px;margin-bottom:16px;border:1px solid var(--warn);background:var(--card)}
+.session{margin-bottom:20px}.phases{display:flex;gap:4px;flex-wrap:wrap;margin:10px 0}
+.phase{font-size:12px;padding:3px 9px;border-radius:99px;background:var(--soft);color:var(--mute)}.phase.on{background:var(--accent);color:var(--accent-ink)}.phase.done{color:var(--ok)}
+.log{font-family:var(--mono);font-size:12.5px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;max-height:220px;overflow:auto;white-space:pre-wrap}
+.log .warn{color:var(--warn)}.log .error{color:var(--bad)}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);padding:0;width:min(640px,94vw);max-height:90vh}
+dialog::backdrop{background:#0008}dialog .body{padding:18px 20px;max-height:72vh;overflow:auto}dialog .foot{padding:12px 20px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end}
+dialog h2{margin:0;padding:16px 20px;border-bottom:1px solid var(--line);font-size:17px}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;padding:6px 4px;border-bottom:1px solid var(--line)}
+fieldset{border:1px solid var(--line);border-radius:10px;margin:14px 0;padding:6px 14px 14px}legend{font-weight:700;padding:0 6px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.empty{text-align:center;padding:40px;color:var(--mute)}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:9px;opacity:0;transition:.2s;pointer-events:none;max-width:90vw}
+#toast.show{opacity:1}
+</style>
+</head>
+<body>
+<header><h1>HostSwap</h1><span class="badge" id="netbadge"></span><span class="me" id="me"></span>
+<button onclick="openSettings()">Settings</button><button onclick="quitApp()">Quit</button></header>
+<main>
+  <div id="pending"></div>
+  <div id="setup"></div>
+  <div id="session"></div>
+  <div id="games" class="grid"></div>
+</main>
+<div id="toast"></div>
+<dialog id="dlg"></dialog>
+<script>
+const TOKEN = "{{TOKEN}}";
+let S = null, busy = false;
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),4000)}
+async function api(method, path, body){
+  const r = await fetch(path,{method,headers:{"X-HostSwap-Token":TOKEN,"Content-Type":"application/json"},body:body===undefined?undefined:JSON.stringify(body)});
+  const j = await r.json().catch(()=>({error:"HostSwap stopped responding"}));
+  if(!r.ok){const e=new Error(j.error||r.statusText);e.data=j;throw e}
+  return j;
+}
+function ago(t){if(!t||t.startsWith("0001"))return "";const s=(Date.now()-new Date(t))/1000;if(s<60)return "just now";if(s<3600)return Math.round(s/60)+" min ago";if(s<86400)return Math.round(s/3600)+" h ago";return Math.round(s/86400)+" days ago"}
+function size(n){if(!n)return "";if(n>1<<30)return (n/(1<<30)).toFixed(2)+" GB";if(n>1<<20)return (n/(1<<20)).toFixed(1)+" MB";return Math.round(n/1024)+" KB"}
+function copy(v){navigator.clipboard.writeText(v).then(()=>toast("Copied "+v),()=>toast(v))}
+
+async function refresh(){
+  if(busy)return;
+  try{S=await api("GET","/api/state");render()}catch(e){$("#setup").innerHTML=`<div class="banner bad">${esc(e.message)}</div>`}
+}
+function render(){
+  $("#me").textContent=S.player?("You: "+S.player):"";
+  $("#netbadge").textContent=[S.upnp?"UPnP on":"UPnP off",S.relay?"relay on":"no relay"].join(" · ");
+  if(!S.configured){
+    $("#setup").innerHTML=`<div class="card"><h3>Welcome to HostSwap</h3>
+      <p>One shared world for your group. Whoever starts first hosts; when they finish, the world is uploaded so the next person can host tomorrow.</p>
+      <div class="row"><button class="primary" onclick="joinDialog()">I have an invite code</button>
+      <button onclick="openSettings()">I'm setting up storage for my group</button></div></div>`;
+  } else $("#setup").innerHTML="";
+  renderPending();renderSession();renderGames();
+}
+function renderPending(){
+  const p=S.pending;
+  $("#pending").innerHTML=p?`<div class="banner"><b>Your last hosting session (${esc(p.game_id)}) didn't finish uploading.</b>
+  HostSwap was probably closed or the PC restarted while hosting. Upload what's on this PC now, or discard it.
+  <div class="row" style="margin-top:8px"><button class="primary" onclick="pending('upload')">Upload my world</button>
+  <button onclick="pending('discard')">Discard (keep it only on this PC)</button></div></div>`:"";
+}
+async function pending(a){try{const r=await api("POST","/api/pending/"+a);toast(r.message||"Done");refresh()}catch(e){toast(e.message)}}
+
+const PHASES=[["starting","Lock"],["downloading","Download"],["network","Network"],["launching","Launch"],["running","Playing"],["saving","Saving"],["uploading","Upload"],["releasing","Release"],["done","Done"]];
+function renderSession(){
+  const s=S.session;if(!s){$("#session").innerHTML="";return}
+  const idx=PHASES.findIndex(p=>p[0]===s.phase);
+  const ph=PHASES.map((p,i)=>`<span class="phase ${i===idx?"on":(i<idx||s.phase==="done")?"done":""}">${p[1]}</span>`).join("");
+  const addrs=(s.addresses||[]).map(a=>`<div class="addr"><span class="l">${esc(a.label)}</span><b>${esc(a.value)}</b>${a.value.includes(":")?`<button data-copy="${esc(a.value)}">Copy</button>`:""}</div>`).join("");
+  const log=(s.log||[]).map(l=>`<div class="${esc(l.level)}">${esc(new Date(l.at).toLocaleTimeString())}  ${esc(l.msg)}</div>`).join("");
+  const con=(s.console||[]).slice(-150).map(esc).join("\n");
+  let btns="";
+  if(s.can_stop)btns+=`<button class="primary" onclick="act('stop')">Stop server &amp; save</button>`;
+  if(s.active&&s.phase==="running"&&!s.can_stop)btns+=`<span class="mute">When you're done, close the game/server normally and HostSwap will upload the world.</span>`;
+  if(s.can_kill)btns+=`<button class="danger" onclick="if(confirm('Force-stop? Progress since the last autosave may be lost.'))act('kill')">Force stop</button>`;
+  if(s.phase==="upload_failed")btns+=`<button class="primary" onclick="act('retry')">Retry upload</button><button class="danger" onclick="if(confirm('Release without uploading? Friends will get the previous version of the world.'))act('release')">Release without uploading</button>`;
+  if(!s.active)btns+=`<button onclick="S.session=null;$('#session').innerHTML=''">Dismiss</button>`;
+  const keepLog=$("#slog")&&$("#slog").scrollTop+$("#slog").clientHeight<$("#slog").scrollHeight-20;
+  const prevScroll=$("#slog")?$("#slog").scrollTop:0;
+  $("#session").innerHTML=`<div class="card session"><div class="row"><h3>${s.active?"Hosting":"Last session"}: ${esc(s.game_name)}</h3>
+   ${s.lost?'<span class="badge bad">lock lost</span>':""}${s.error?`<span class="bad">${esc(s.error)}</span>`:""}</div>
+   <div class="phases">${ph}</div>${addrs?`<div style="margin:8px 0">${addrs}</div>`:""}
+   <div class="row" style="margin:10px 0">${btns}</div>
+   <div class="log" id="slog">${log}</div>
+   ${s.console&&s.console.length?`<label>Server console</label><div class="log" id="scon">${con}</div>`:""}
+   ${s.can_send&&s.active?`<form class="row" style="margin-top:8px" onsubmit="sendCmd(event)"><input id="cmd" placeholder="Server command, e.g. say hi" style="flex:1"><button>Send</button></form>`:""}</div>`;
+  const sl=$("#slog");if(sl)sl.scrollTop=keepLog?prevScroll:sl.scrollHeight;
+  const sc=$("#scon");if(sc)sc.scrollTop=sc.scrollHeight;
+}
+async function act(a){try{await api("POST","/api/session/"+a);refresh()}catch(e){toast(e.message)}}
+async function sendCmd(ev){ev.preventDefault();const i=$("#cmd");try{await api("POST","/api/session/command",{line:i.value});i.value=""}catch(e){toast(e.message)}}
+
+function renderGames(){
+  if(!S.configured){$("#games").innerHTML="";return}
+  const hostingNow=S.session&&S.session.active;
+  let h=(S.games||[]).map(g=>{
+    const L=g.lock||{state:"free"};let st="";
+    if(g.status_error)st=`<div class="status stale">Can't read status: ${esc(g.status_error)}</div>`;
+    else if(L.state==="hosting"&&g.stale)st=`<div class="status stale"><b>${esc(L.host)}</b>'s session stopped responding (${Math.round(g.heartbeat_age_s/60)} min). Their PC may have crashed.</div>`;
+    else if(L.state==="hosting")st=`<div class="status hosting"><b>${esc(L.host)}</b> is hosting${L.phase&&L.phase!=="running"?" ("+esc(L.phase)+")":""}
+      ${(L.addresses||[]).map(a=>`<div class="addr"><span class="l">${esc(a.label)}</span><b>${esc(a.value)}</b>${a.value.includes(":")?`<button data-copy="${esc(a.value)}">Copy</button>`:""}</div>`).join("")}</div>`;
+    else st=`<div class="status free">Free to host.${L.last_host?` Last hosted by <b>${esc(L.last_host)}</b> ${ago(L.last_ended_at)}.`:" Nobody has hosted yet."}</div>`;
+    const lt=g.latest?`<div class="help">World: ${size(g.latest.size)}, saved by ${esc(g.latest.uploaded_by)} ${ago(g.latest.uploaded_at)} (${esc(g.latest.kind)})</div>`:`<div class="help">No world uploaded yet.</div>`;
+    const missing=g.missing&&g.missing.length;
+    const canHost=!hostingNow&&!S.pending&&L.state!=="hosting"||(!hostingNow&&!S.pending&&g.stale);
+    return `<div class="card"><div class="row"><h3 style="flex:1">${esc(g.name)}</h3><span class="badge">${g.mode==="in_game"?"host from game":"dedicated server"}</span>${g.source==="shared"?'<span class="badge">shared</span>':""}</div>
+      ${st}${lt}
+      <div class="row" style="margin-top:10px">
+       ${missing?`<button class="primary" onclick="gameSettings('${esc(g.id)}')">Set up on this PC</button>`:
+        `<button class="primary" ${canHost?"":"disabled"} onclick="preflight('${esc(g.id)}')">${g.stale?"Take over":"Host"}</button><button onclick="gameSettings('${esc(g.id)}')">This PC's setup</button>`}
+       <button onclick="versions('${esc(g.id)}')">Versions</button><button onclick="editProfile('${esc(g.id)}')">Edit game</button></div></div>`;
+  }).join("");
+  h+=`<div class="card" style="display:flex;align-items:center;justify-content:center;min-height:150px"><button onclick="editProfile()">+ Add any game</button></div>`;
+  if(S.games_error)h=`<div class="banner bad">${esc(S.games_error)}</div>`+h;
+  $("#games").innerHTML=h;
+}
+const G=id=>(S.games||[]).find(g=>g.id===id);
+
+// ---- dialogs ----
+function dialog(title, body, foot){const d=$("#dlg");busy=true;d.innerHTML=`<h2>${esc(title)}</h2><div class="body">${body}</div><div class="foot">${foot}<button onclick="closeDlg()">Close</button></div>`;d.showModal();d.onclose=()=>{busy=false;refresh()}}
+function closeDlg(){$("#dlg").close()}
+
+function joinDialog(){
+  dialog("Join your group",`<label>Your name (what friends see)</label><input id="jname" value="${esc(S.player||"")}">
+  <label>Invite code</label><textarea id="jcode" rows="4" placeholder="HOSTSWAP1-..."></textarea>
+  <div class="help">Ask the friend who set up HostSwap for the group to send it to you privately.</div>`,
+  `<button class="primary" onclick="doJoin()">Join</button>`);
+}
+async function doJoin(){
+  try{await api("POST","/api/invite",{code:$("#jcode").value});
+    const c=await api("GET","/api/config");c.player_name=$("#jname").value;await api("POST","/api/config",c);
+    closeDlg();toast("Joined! Now set up each game on this PC.")}catch(e){toast(e.message)}
+}
+
+async function openSettings(){
+  let c;try{c=await api("GET","/api/config")}catch(e){return toast(e.message)}
+  const s=c.storage||{},r=c.relay||{};
+  dialog("Settings",`<label>Your name</label><input id="s_name" value="${esc(c.player_name||"")}">
+  <fieldset><legend>Shared storage (Cloudflare R2 or any S3-compatible)</legend>
+   <div class="help">One friend creates a free Cloudflare R2 bucket and an API token limited to that bucket, then shares an invite code. See README.</div>
+   <label>S3 endpoint</label><input id="s_ep" placeholder="https://<account-id>.r2.cloudflarestorage.com" value="${esc(s.endpoint||"")}">
+   <div class="two"><div><label>Bucket</label><input id="s_bucket" value="${esc(s.bucket||"")}"></div><div><label>Region</label><input id="s_region" placeholder="auto" value="${esc(s.region||"")}"></div></div>
+   <div class="two"><div><label>Access key ID</label><input id="s_ak" value="${esc(s.access_key||"")}"></div><div><label>Secret access key</label><input id="s_sk" type="password" value="${esc(s.secret_key||"")}"></div></div>
+   <label>Folder prefix (optional)</label><input id="s_prefix" placeholder="my-group" value="${esc(s.prefix||"")}">
+   <div class="row" style="margin-top:10px"><button onclick="saveSettings(true)">Save &amp; test storage</button></div>
+  </fieldset>
+  <fieldset><legend>Making servers reachable</legend>
+   <label><input type="checkbox" id="s_upnp" style="width:auto" ${c.disable_upnp?"":"checked"}> Ask my router to open ports automatically (UPnP)</label>
+   <label><input type="checkbox" id="s_relay" style="width:auto" ${r.enabled?"checked":""}> Use the group's relay server (frp), which works behind any router</label>
+   <div class="two"><div><label>Relay server address</label><input id="r_addr" value="${esc(r.server_addr||"")}"></div><div><label>Relay port</label><input id="r_port" type="number" value="${esc(r.server_port||7000)}"></div></div>
+   <label>Relay token</label><input id="r_token" type="password" value="${esc(r.token||"")}">
+   <label>Address friends type (optional)</label><input id="r_pub" placeholder="defaults to the relay address" value="${esc(r.public_host||"")}">
+   <label>frpc program (optional)</label><input id="r_frpc" placeholder="frpc.exe next to hostswap.exe" value="${esc(r.frpc_path||"")}">
+  </fieldset>
+  <fieldset><legend>Invite friends</legend><div class="help">The invite code contains your storage keys and relay token. Send it privately, never in a public chat.</div>
+   <div class="row" style="margin-top:8px"><button onclick="showInvite()">Show invite code</button><button onclick="closeDlg();joinDialog()">Paste an invite code</button></div><textarea id="inv" rows="3" readonly style="display:none;margin-top:8px"></textarea></fieldset>
+  <div class="help">Data folder: ${esc(S.data_dir)}</div>`,
+  `<button class="primary" onclick="saveSettings(false)">Save</button>`);
+}
+async function saveSettings(test){
+  const c={player_name:$("#s_name").value,disable_upnp:!$("#s_upnp").checked,
+    storage:{kind:"s3",endpoint:$("#s_ep").value.trim(),bucket:$("#s_bucket").value.trim(),region:$("#s_region").value.trim(),access_key:$("#s_ak").value.trim(),secret_key:$("#s_sk").value,prefix:$("#s_prefix").value.trim()},
+    relay:{enabled:$("#s_relay").checked,server_addr:$("#r_addr").value.trim(),server_port:parseInt($("#r_port").value)||0,token:$("#r_token").value,public_host:$("#r_pub").value.trim(),frpc_path:$("#r_frpc").value.trim()}};
+  try{await api("POST","/api/config",c);
+    if(test){await api("POST","/api/storage/test");toast("Storage works, including the safe-lock check ✔")}else{toast("Saved");closeDlg()}}catch(e){toast(e.message)}
+}
+async function showInvite(){try{const r=await api("GET","/api/invite");const t=$("#inv");t.style.display="block";t.value=r.code;t.select()}catch(e){toast(e.message)}}
+
+function gameSettings(id){
+  const g=G(id);
+  const fields=(g.settings||[]).map(s=>`<label>${esc(s.label||s.key)}</label><input data-k="${esc(s.key)}" placeholder="${esc(s.default||"")}" value="${esc((g.local||{})[s.key]||"")}">${s.help?`<div class="help">${esc(s.help)}</div>`:""}${s.kind==="dir"?'<div class="help">Paste the full folder path (in Explorer: click the address bar, then copy).</div>':""}`).join("");
+  dialog(g.name+": setup on this PC",`${g.notes?`<p class="help">${esc(g.notes)}</p>`:""}${fields||'<p class="mute">Nothing to set up for this game.</p>'}`,`<button class="primary" onclick="saveGameSettings('${esc(id)}')">Save</button>`);
+}
+async function saveGameSettings(id){const v={};document.querySelectorAll("#dlg [data-k]").forEach(i=>v[i.dataset.k]=i.value);try{await api("POST",`/api/games/${id}/settings`,v);toast("Saved");closeDlg()}catch(e){toast(e.message)}}
+
+async function preflight(id){
+  const g=G(id);let p;try{p=await api("GET",`/api/games/${id}/preflight`)}catch(e){return toast(e.message)}
+  if(p.resolve_error)return toast(p.resolve_error);
+  const rows=(p.checks||[]).map(c=>`<tr><td>${esc(c.name)}</td><td>${esc(c.have)}</td><td class="mute">${esc(c.need)}</td><td class="${c.level==="ok"?"ok":c.level==="warn"?"warn":"bad"}">${c.level==="ok"?"✔":c.level==="warn"?"⚠ "+esc(c.note):"✖ "+esc(c.note)}</td></tr>`).join("");
+  const ls={none:"No world yet. A new one will be created.",only_local:"No shared world yet. This PC's world will become the group's world.",in_sync:"This PC already has the latest world.",behind:"The latest world will be downloaded.",unsynced_changes:"This PC has unsaved local changes (they'll be backed up)."}[p.local_state]||"";
+  const stale=p.lock&&p.lock.state==="hosting"&&p.stale;
+  const warns=(p.warnings||[]).map(w=>`<div class="warn">⚠ ${esc(w)}</div>`).join("");
+  const blocked=(p.running||[]).length>0;
+  dialog("Host "+g.name,`<table>${rows}</table><p>${esc(ls)}</p>${warns}
+   ${stale?`<div class="banner"><b>${esc(p.lock.host)}</b> was hosting but stopped responding. If you take over, anything they did after their last upload won't be in your world (HostSwap saves their copy separately when they next open it).</div>`:""}
+   ${g.mode==="in_game"?'<p class="help">HostSwap will start the game. Load the world, host from the game menu, and invite friends.</p>':""}`,
+   `${p.worst==="fail"?`<button class="danger" ${blocked?"disabled":""} onclick="host('${esc(id)}',${stale},true)">Host anyway</button>`:`<button class="primary" ${blocked?"disabled":""} onclick="host('${esc(id)}',${stale},false)">${stale?"Take over & host":"Start hosting"}</button>`}`);
+}
+async function host(id,takeover,ignore){
+  try{await api("POST",`/api/games/${id}/host`,{takeover,ignore_specs:ignore});closeDlg();toast("You're the host!")}
+  catch(e){if(e.data&&e.data.held)toast(e.data.held.host+" just started hosting. Join them instead!");else toast(e.message);closeDlg()}
+}
+
+async function versions(id){
+  let vs;try{vs=await api("GET",`/api/games/${id}/versions`)}catch(e){return toast(e.message)}
+  const g=G(id),cur=g.latest&&g.latest.key,free=!g.lock||g.lock.state!=="hosting";
+  dialog(g.name+": versions",vs&&vs.length?`<table><tr><th>Saved</th><th>By</th><th>Type</th><th>Size</th><th></th></tr>${vs.map(v=>`<tr><td>${esc(new Date(v.uploaded_at).toLocaleString())}</td><td>${esc(v.uploaded_by)}</td><td>${esc(v.kind)}</td><td>${size(v.size)}</td><td>${v.key===cur?'<span class="badge">latest</span>':`<button ${free?"":"disabled"} data-game="${esc(id)}" data-rollback="${esc(v.key)}">Use this</button>`}</td></tr>`).join("")}</table><p class="help">"Use this" makes an older version the world the next host gets. Newer versions are kept.</p>`:'<p class="mute">No versions yet.</p>',"");
+}
+async function rollback(id,key){if(!confirm("Make this version the latest world?"))return;try{await api("POST",`/api/games/${id}/rollback`,{key});toast("Rolled back");closeDlg()}catch(e){toast(e.message)}}
+
+// ---- game profile editor ----
+const BUILTIN_VARS=["HOME","USERPROFILE","APPDATA","LOCALAPPDATA"];
+function editProfile(id){
+  const g=id?G(id):null;
+  const p=g?JSON.parse(JSON.stringify(g)):{id:"",name:"",mode:"dedicated_server",save:{root:"",include:[]},launch:{exe:"",args:[]},ports:[],settings:[],requirements:{}};
+  const L=p.launch||{},R=p.requirements||{};
+  dialog(g?"Edit "+g.name:"Add a game",`<p class="help">Use <code>{name}</code> for anything that differs per PC (like a folder). Each one becomes a "setup on this PC" field. Built-in: {USERPROFILE} {APPDATA} {LOCALAPPDATA}. Changes are shared with your whole group.</p>
+   <div class="two"><div><label>Game name</label><input id="p_name" value="${esc(p.name)}" oninput="if(!this.dataset.e&&!${!!g})$('#p_id').value=this.value.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')"></div>
+   <div><label>ID</label><input id="p_id" value="${esc(p.id)}" ${g?"readonly":""}></div></div>
+   <label>How is it hosted?</label><select id="p_mode"><option value="dedicated_server" ${p.mode==="dedicated_server"?"selected":""}>A server program; friends join by IP address</option><option value="in_game" ${p.mode==="in_game"?"selected":""}>From the game's menu; friends join via Steam/Epic invite</option></select>
+   <label>Save folder</label><input id="p_root" value="${esc(p.save.root)}" placeholder="{server_dir}  or  {USERPROFILE}/AppData/LocalLow/Studio/Game/saves">
+   <label>Files/folders inside it to share (one per line)</label><textarea id="p_inc" rows="3" placeholder="world">${esc((p.save.include||[]).join("\n"))}</textarea>
+   <label>Skip files matching (optional, one per line)</label><textarea id="p_exc" rows="2" placeholder="*.log">${esc((p.save.exclude||[]).join("\n"))}</textarea>
+   <label>Program to start</label><input id="p_exe" value="${esc(L.exe)}" placeholder="{server_dir}/Server.exe  or  steam://rungameid/APPID">
+   <label>Arguments (one per line)</label><textarea id="p_args" rows="2">${esc((L.args||[]).join("\n"))}</textarea>
+   <label>Start in folder (optional)</label><input id="p_cwd" value="${esc(L.cwd||"")}">
+   <label>Process names to watch (one per line)</label><textarea id="p_wait" rows="2" placeholder="Game.exe">${esc((L.wait_process||[]).join("\n"))}</textarea>
+   <div class="help">Needed when the program is a launcher or steam:// link. Hosting ends when none of these are running.</div>
+   <label>Ports (one per line, like 25565/tcp)</label><textarea id="p_ports" rows="2">${esc((p.ports||[]).map(x=>x.port+"/"+x.proto).join("\n"))}</textarea>
+   <label>Console command for a clean stop (optional)</label><input id="p_stop" value="${esc((L.stop_stdin||[]).join("; "))}" placeholder="stop">
+   <div class="two"><div><label>Min RAM (GB)</label><input id="p_ram" type="number" value="${esc(R.min_ram_gb||"")}"></div><div><label>Min free disk (GB)</label><input id="p_disk" type="number" value="${esc(R.min_free_disk_gb||"")}"></div></div>
+   <label>Notes for your friends</label><textarea id="p_notes" rows="3" style="font-family:inherit">${esc(p.notes||"")}</textarea>`,
+   `${g&&g.source==="shared"?`<button class="danger" onclick="delProfile('${esc(g.id)}')">Delete shared version</button>`:""}<button class="primary" onclick="saveProfile()">Save for everyone</button>`);
+  window._editing=p;
+}
+function lines(id){return $(id).value.split("\n").map(s=>s.trim()).filter(Boolean)}
+async function saveProfile(){
+  const old=window._editing||{};
+  const p={id:$("#p_id").value.trim(),name:$("#p_name").value.trim(),mode:$("#p_mode").value,notes:$("#p_notes").value.trim(),
+    save:{root:$("#p_root").value.trim(),include:lines("#p_inc"),exclude:lines("#p_exc")},
+    launch:Object.assign({},old.launch||{},{exe:$("#p_exe").value.trim(),args:lines("#p_args"),cwd:$("#p_cwd").value.trim(),wait_process:lines("#p_wait"),stop_stdin:$("#p_stop").value.split(";").map(s=>s.trim()).filter(Boolean)}),
+    ports:lines("#p_ports").map(l=>{const[a,b]=l.split("/");return{port:parseInt(a),proto:(b||"tcp").toLowerCase().trim()}}),
+    requirements:Object.assign({},old.requirements||{},{min_ram_gb:parseFloat($("#p_ram").value)||0,min_free_disk_gb:parseFloat($("#p_disk").value)||0}),
+    keep_versions:old.keep_versions||10,snapshot_minutes:old.snapshot_minutes??15};
+  const text=JSON.stringify([p.save,p.launch]);const vars=[...new Set([...text.matchAll(/\{([A-Za-z_][A-Za-z0-9_]*)\}/g)].map(m=>m[1]))].filter(v=>!BUILTIN_VARS.includes(v));
+  const oldS=Object.fromEntries((old.settings||[]).map(s=>[s.key,s]));
+  p.settings=vars.map(v=>oldS[v]||{key:v,label:v.replace(/_/g," "),kind:/dir|folder|path/.test(v)?"dir":"text"});
+  try{await api("POST","/api/profiles",p);toast("Saved for everyone");closeDlg()}catch(e){toast(e.message)}
+}
+async function delProfile(id){if(!confirm("Delete the shared version of this game for everyone?"))return;try{await api("DELETE","/api/profiles/"+id);closeDlg()}catch(e){toast(e.message)}}
+
+async function quitApp(){if(!confirm("Quit HostSwap?"))return;try{await api("POST","/api/quit");document.body.innerHTML='<main><div class="empty">HostSwap has quit. You can close this tab.</div></main>'}catch(e){toast(e.message)}}
+
+document.addEventListener("click",ev=>{const b=ev.target.closest("button");if(!b)return;if(b.dataset.copy!==undefined)copy(b.dataset.copy);if(b.dataset.rollback)rollback(b.dataset.game,b.dataset.rollback)});
+refresh();setInterval(()=>{if(!document.hidden)refresh()},3000);
+</script>
+</body>
+</html>

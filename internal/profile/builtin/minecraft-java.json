@@ -1,0 +1,28 @@
+{
+  "id": "minecraft-java",
+  "name": "Minecraft (Java server)",
+  "mode": "dedicated_server",
+  "notes": "Everyone who hosts needs the same server .jar version in their server folder, Java installed, and eula.txt accepted once. The world and server settings are synced; eula.txt is not. Friends join with the address HostSwap shows.",
+  "settings": [
+    {"key": "server_dir", "label": "Server folder", "kind": "dir", "help": "The folder that contains your server .jar"},
+    {"key": "jar", "label": "Server .jar file name", "kind": "text", "default": "server.jar"},
+    {"key": "java", "label": "Java program", "kind": "file", "default": "java", "help": "Leave as 'java' if Java is on your PATH"},
+    {"key": "ram_gb", "label": "Max RAM for the server (GB)", "kind": "text", "default": "4"}
+  ],
+  "save": {
+    "root": "{server_dir}",
+    "include": ["world", "world_nether", "world_the_end", "server.properties", "whitelist.json", "ops.json", "banned-players.json", "banned-ips.json"]
+  },
+  "launch": {
+    "exe": "{java}",
+    "args": ["-Xmx{ram_gb}G", "-Xms1G", "-jar", "{jar}", "nogui"],
+    "cwd": "{server_dir}",
+    "stop_stdin": ["stop"],
+    "snapshot_before": ["save-off", "save-all flush"],
+    "snapshot_after": ["save-on"]
+  },
+  "ports": [{"port": 25565, "proto": "tcp", "label": "Game"}],
+  "requirements": {"min_ram_gb": 4, "rec_ram_gb": 8, "min_cpu_cores": 2, "min_free_disk_gb": 5},
+  "keep_versions": 10,
+  "snapshot_minutes": 15
+}

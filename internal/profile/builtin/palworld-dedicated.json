@@ -1,0 +1,23 @@
+{
+  "id": "palworld-dedicated",
+  "name": "Palworld (Dedicated Server)",
+  "mode": "dedicated_server",
+  "notes": "Uses the free 'Palworld Dedicated Server' from Steam, not in-game co-op: in co-op the host's character is tied to a special host ID and breaks when someone else hosts. Install the dedicated server and run it once to create its folders. The world folder and Config/WindowsServer (which holds DedicatedServerName) are synced together so they stay matched. Stop the server cleanly (admin /Save then /Shutdown, or close its window after saving), because killing it loses progress since the last autosave. Hosting guides disagree on RAM (6-16 GB minimum), so the spec check only warns. Some transfer guides report players being asked to create a new character after a world moves; test a hand-off with a backup first.",
+  "settings": [
+    {"key": "server_dir", "label": "Palworld Dedicated Server folder", "kind": "dir", "help": "The folder that contains PalServer.exe (Steam > Library > Tools > Palworld Dedicated Server > Manage > Browse local files)"}
+  ],
+  "save": {
+    "root": "{server_dir}/Pal/Saved",
+    "include": ["SaveGames", "Config/WindowsServer"]
+  },
+  "launch": {
+    "exe": "{server_dir}/PalServer.exe",
+    "args": ["-port=8211"],
+    "cwd": "{server_dir}",
+    "wait_process": ["PalServer.exe", "PalServer-Win64-Shipping-Cmd.exe", "PalServer-Win64-Test-Cmd.exe"]
+  },
+  "ports": [{"port": 8211, "proto": "udp", "label": "Game"}],
+  "requirements": {"min_ram_gb": 8, "rec_ram_gb": 16, "min_cpu_cores": 4, "min_free_disk_gb": 10},
+  "keep_versions": 10,
+  "snapshot_minutes": 15
+}

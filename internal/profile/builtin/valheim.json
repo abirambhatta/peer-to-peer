@@ -1,0 +1,20 @@
+{
+  "id": "valheim",
+  "name": "Valheim (host from game menu)",
+  "mode": "in_game",
+  "notes": "HostSwap downloads the latest world, then starts Valheim. Pick the world, tick 'Start server', and friends join through Steam. Make sure the world is a Local save, not Steam Cloud (Manage Saves > Move to Local), or Steam Cloud may overwrite it. Characters stay on each player's own PC. Syncs both the classic .db/.fwl pair and a world folder, in case newer versions use folders.",
+  "settings": [
+    {"key": "world", "label": "World name", "kind": "text", "help": "Exactly as shown in Valheim's world list"}
+  ],
+  "save": {
+    "root": "{USERPROFILE}/AppData/LocalLow/IronGate/Valheim/worlds_local",
+    "include": ["{world}.db", "{world}.fwl", "{world}"]
+  },
+  "launch": {
+    "exe": "steam://rungameid/892970",
+    "wait_process": ["valheim.exe"]
+  },
+  "requirements": {"min_ram_gb": 8, "min_cpu_cores": 2, "min_free_disk_gb": 2},
+  "keep_versions": 10,
+  "snapshot_minutes": 15
+}

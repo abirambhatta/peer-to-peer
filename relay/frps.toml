@@ -1,0 +1,21 @@
+# HostSwap relay server config (frp server, "frps").
+# Copy to /etc/frp/frps.toml on a small always-on Linux server, then set a long random token:
+#   openssl rand -hex 24
+# The same token goes in every friend's HostSwap Settings (or in the invite code).
+
+bindPort = 7000
+
+auth.method = "token"
+auth.token = "CHANGE-ME-TO-A-LONG-RANDOM-TOKEN"
+
+# Only these ports may be opened through the relay. Add each game's port here
+# AND open it (TCP and/or UDP) in the server's firewall / cloud security group.
+allowPorts = [
+  { single = 25565 },  # Minecraft Java (TCP)
+  { single = 8211 },   # Palworld (UDP)
+  { start = 2456, end = 2458 },  # Valheim dedicated server, if you ever use one (UDP)
+]
+
+log.to = "/var/log/frps/frps.log"
+log.level = "info"
+log.maxDays = 7
